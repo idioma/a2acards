@@ -94,3 +94,7 @@ npm run validate:cards && npm test && npm run build
 ```
 
 `npm run build` generates the registry JSON and badges, type-checks and bundles the app, and pre-renders the static pages. Run `npm run build && npm run preview` to check the static card, category, stats, and guide pages locally. Run `npm run crawl` to refresh the local snapshot in `registry/crawled/`. The [deployment workflow](.github/workflows/deploy.yml) publishes the build to Cloudflare Workers Static Assets.
+
+## License
+
+The code and the registry compilation are available under the [MIT License](LICENSE). Agent Cards collected from third parties, including the card content in `registry/crawled/` and its git history, remain the property of their publishers and are not relicensed by this project.
