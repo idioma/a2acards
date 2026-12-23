@@ -1,0 +1,227 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A SDKs: quick start in Python, JavaScript, Java and .NET</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">The A2A project publishes official SDKs for Python, JavaScript/TypeScript, Java, .NET and Go under the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://github.com/a2aproject">a2aproject</a> GitHub organization. Each one implements the Agent2Agent (A2A) v1.0 specification. This guide gives the package name, install command and latest release for each, plus a minimal client that fetches an Agent Card and sends one message, and an outline of a server.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="before">
+<h2 id="before" class="text-xl font-semibold text-[#111418]">Before you start</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Every SDK follows the same pattern. A client fetches the agent's card, usually from <code>/.well-known/agent-card.json</code>, picks a transport from <code>supportedInterfaces</code> and sends messages. A server pairs your agent logic (an executor or handler) with an Agent Card and mounts one or more transports: JSON-RPC, HTTP+JSON/REST or gRPC. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-protocol-bindings/">A2A protocol bindings</a> for how the three differ and <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card/">the Agent Card guide</a> for the card fields.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Versions and dates below were checked on 2026-12-23 against each SDK's README and source on its <code>main</code> branch and against the package registry. Releases move quickly, so check the registry before you pin a version.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="python">
+<h2 id="python" class="text-xl font-semibold text-[#111418]">Python: a2a-sdk</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The Python SDK is <code>a2a-sdk</code> on PyPI. Version 1.4.1 (8 December 2026) implements A2A 1.0, with a compatibility mode for 0.3, and needs Python 3.10 or newer. Optional extras add HTTP servers, FastAPI, gRPC, telemetry and SQL stores.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">pip install a2a-sdk                    # client and core types
+pip install "a2a-sdk[http-server]"     # adds Starlette for servers</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">The site already has two step-by-step Python guides checked against 1.4.1: <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-card-resolver/">fetch an Agent Card with A2ACardResolver</a> (client) and <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-python-server/">build an A2A server in Python</a> (server).</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="javascript">
+<h2 id="javascript" class="text-xl font-semibold text-[#111418]">JavaScript and TypeScript: @a2a-js/sdk</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The JavaScript SDK is <code>@a2a-js/sdk</code> on npm, one package for clients and servers. Its README says it implements A2A v1.0.0 over JSON-RPC, HTTP+JSON/REST and gRPC (gRPC on Node.js only), with an opt-in compatibility layer for v0.3 peers. The latest npm release is 1.3.0, published 29 September 2026. The Express server integration needs <code>express</code> as a peer dependency.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">npm install @a2a-js/sdk
+npm install express   # only for the Express server integration</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">A minimal client, adapted from the SDK's <code>client/interceptors</code> sample. The message types are generated from the A2A protobuf definitions, so the TypeScript types expect every field, as the sample shows. Run it as an ES module so top-level <code>await</code> works.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-typescript">import { Role, type SendMessageRequest } from '@a2a-js/sdk';
+import { ClientFactory, DefaultAgentCardResolver } from '@a2a-js/sdk/client';
+
+// Fetches {baseUrl}/.well-known/agent-card.json
+const card = await new DefaultAgentCardResolver().resolve('https://agent.example.com');
+console.log(card.name, card.supportedInterfaces);
+
+// Default transports: JSON-RPC, then HTTP+JSON
+const client = await new ClientFactory().createFromAgentCard(card);
+
+const request: SendMessageRequest = {
+  tenant: '',
+  metadata: {},
+  message: {
+    messageId: crypto.randomUUID(),
+    role: Role.ROLE_USER,
+    parts: [{ content: { $case: 'text', value: 'Hello' }, metadata: undefined, filename: '', mediaType: 'text/plain' }],
+    taskId: '',
+    contextId: '',
+    extensions: [],
+    metadata: {},
+    referenceTaskIds: [],
+  },
+  configuration: undefined,
+};
+console.log(await client.sendMessage(request)); // a Message or a Task</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]"><code>factory.createFromUrl(baseUrl)</code> does the resolve and create steps in one call. Use <code>client.sendMessageStream(request)</code> for an async stream of task, status and artifact events.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">On the server, you implement an <code>AgentExecutor</code> whose <code>execute(requestContext, eventBus)</code> publishes messages, tasks and updates. A <code>DefaultRequestHandler</code> ties it to the card and a task store. This outline follows the SDK's <code>sample-agent</code>:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-typescript">import express from 'express';
+import { AGENT_CARD_PATH } from '@a2a-js/sdk';
+import { DefaultRequestHandler, InMemoryTaskStore } from '@a2a-js/sdk/server';
+import { agentCardHandler, jsonRpcHandler, UserBuilder } from '@a2a-js/sdk/server/express';
+
+// agentCard: your AgentCard object; MyExecutor: your AgentExecutor class
+const requestHandler = new DefaultRequestHandler(agentCard, new InMemoryTaskStore(), new MyExecutor());
+
+const app = express();
+app.use(`/${AGENT_CARD_PATH}`, agentCardHandler({ agentCardProvider: requestHandler }));
+app.use(jsonRpcHandler({ requestHandler, userBuilder: UserBuilder.noAuthentication }));
+app.listen(41241);</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">The <code>sample-agent</code> directory in the repository has a complete executor and card; <code>restHandler</code> and <code>grpcService</code> mount the other transports on the same handler.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="java">
+<h2 id="java" class="text-xl font-semibold text-[#111418]">Java: a2a-java-sdk</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The Java SDK is a set of Maven modules under the group <code>org.a2aproject.sdk</code> and needs Java 17 or newer. The 1.x line is the supported one; its compatibility docs describe serving A2A v1.0 and v0.3 side by side, with separate modules for v0.3. The latest release on Maven Central is <code>1.6.0.Final</code>, published 17 December 2026. For a client, add <code>a2a-java-sdk-client</code>, which includes the JSON-RPC transport; <code>a2a-java-sdk-client-transport-grpc</code> and <code>a2a-java-sdk-client-transport-rest</code> add the others.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.a2aproject.sdk&lt;/groupId&gt;
+    &lt;artifactId&gt;a2a-java-sdk-client&lt;/artifactId&gt;
+    &lt;version&gt;1.6.0.Final&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">A minimal client, trimmed from the SDK's <code>examples/helloworld/client</code>. Responses are delivered to consumers rather than returned, and streaming is used automatically when the agent supports it. The statements after the imports go inside a method that handles the SDK's checked exceptions, as the sample's <code>main</code> does.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-java">import java.util.List;
+import java.util.function.BiConsumer;
+import org.a2aproject.sdk.A2A;
+import org.a2aproject.sdk.client.Client;
+import org.a2aproject.sdk.client.ClientEvent;
+import org.a2aproject.sdk.client.MessageEvent;
+import org.a2aproject.sdk.client.http.A2ACardResolver;
+import org.a2aproject.sdk.client.transport.jsonrpc.JSONRPCTransport;
+import org.a2aproject.sdk.client.transport.jsonrpc.JSONRPCTransportConfig;
+import org.a2aproject.sdk.spec.AgentCard;
+import org.a2aproject.sdk.spec.Message;
+
+AgentCard card = A2ACardResolver.builder()
+        .baseUrl("https://agent.example.com")
+        .build()
+        .getAgentCard();
+
+List&lt;BiConsumer&lt;ClientEvent, AgentCard&gt;&gt; consumers = List.of((event, agentCard) -&gt; {
+    if (event instanceof MessageEvent messageEvent) {
+        System.out.println(messageEvent.getMessage());
+    }
+});
+
+try (Client client = Client.builder(card)
+        .withTransport(JSONRPCTransport.class, new JSONRPCTransportConfig())
+        .addConsumers(consumers)
+        .streamingErrorHandler(error -&gt; { if (error != null) error.printStackTrace(); })
+        .build()) {
+    Message message = A2A.toUserMessage("Hello");
+    client.sendMessage(message); // responses arrive at the consumers
+    // wait for them before the client closes; the sample uses a CompletableFuture
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">For a server, add a reference module such as <code>a2a-java-sdk-reference-jsonrpc</code> (or <code>-grpc</code>, <code>-rest</code>). The SDK's server guide uses CDI producers: one method annotated <code>@Produces @PublicAgentCard</code> returns the <code>AgentCard</code>, served at <code>/.well-known/agent-card.json</code>, and another produces your <code>AgentExecutor</code>. Its <code>execute(RequestContext, AgentEmitter)</code> method reports progress through the emitter, for example <code>submit()</code>, <code>startWork()</code>, <code>addArtifact(...)</code> and <code>complete()</code>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="dotnet">
+<h2 id="dotnet" class="text-xl font-semibold text-[#111418]">.NET: A2A and A2A.AspNetCore</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The .NET SDK ships as the NuGet packages <code>A2A</code> (client, server core and models) and <code>A2A.AspNetCore</code> (hosting), with optional <code>A2A.Grpc</code> and <code>A2A.Grpc.AspNetCore</code> for gRPC. Its README says it implements the A2A v1.0 specification over JSON-RPC, HTTP+JSON and gRPC, supports .NET 8 and later, and offers an <code>A2A.V0_3</code> package during migration. The v1.0 line is still in preview: the latest NuGet release is <code>1.0.0-preview4</code>, published 2 November 2026, so add <code>--prerelease</code> or pin the version.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">dotnet add package A2A --prerelease
+dotnet add package A2A.AspNetCore --prerelease   # to host an agent</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">The client example from the SDK README:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-csharp">using A2A;
+
+// Discover the agent
+var cardResolver = new A2ACardResolver(new Uri("https://agent.example.com/"));
+var agentCard = await cardResolver.GetAgentCardAsync();
+
+// Create a client for the agent's endpoint
+var client = new A2AClient(new Uri(agentCard.SupportedInterfaces[0].Url));
+
+var response = await client.SendMessageAsync(new SendMessageRequest
+{
+    Message = new Message
+    {
+        MessageId = Guid.NewGuid().ToString("N"),
+        Role = Role.User,
+        Parts = [Part.FromText("Hello!")]
+    }
+});
+
+switch (response.PayloadCase)
+{
+    case SendMessageResponseCase.Message:
+        Console.WriteLine(response.Message!.Parts[0].Text);
+        break;
+    case SendMessageResponseCase.Task:
+        Console.WriteLine($"Task created: {response.Task!.Id}");
+        break;
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">A server implements <code>IAgentHandler</code>, registers it with <code>AddA2AAgent</code> and maps the endpoints. This is the README's echo agent, shortened; the README also has the <code>GetAgentCard</code> method that builds its card:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-csharp">using A2A;
+using A2A.AspNetCore;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddA2AAgent&lt;EchoAgent&gt;(EchoAgent.GetAgentCard("http://localhost:5000/echo"));
+
+var app = builder.Build();
+app.MapA2A("/echo");                                              // JSON-RPC endpoint
+app.MapWellKnownAgentCard(app.Services.GetRequiredService&lt;AgentCard&gt;());
+app.Run();
+
+public sealed class EchoAgent : IAgentHandler
+{
+    public async Task ExecuteAsync(RequestContext context, AgentEventQueue eventQueue,
+        CancellationToken cancellationToken)
+    {
+        var responder = new MessageResponder(eventQueue, context.ContextId);
+        await responder.ReplyAsync($"Echo: {context.UserText}", cancellationToken);
+    }
+
+    // GetAgentCard(url) returns the AgentCard: see the full version in the SDK README
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">For task-based agents, the README points to <code>TaskUpdater</code>; <code>MapHttpA2A()</code> adds the HTTP+JSON binding and <code>MapGrpcA2A()</code> the gRPC one.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">If you build on Microsoft Agent Framework, its <code>Microsoft.Agents.AI.A2A</code> package reached release candidate, as announced on 8 December 2026 in <a class="font-medium text-[#176345] underline underline-offset-2" href="https://devblogs.microsoft.com/agent-framework/a2a-agent-for-net-reaches-release-candidate">Microsoft's announcement</a>. It wraps a remote A2A agent as a framework <code>AIAgent</code>: the <code>GetAIAgentAsync</code> extension on <code>A2ACardResolver</code> takes a list of allowed hosts and returns an agent you call with <code>RunAsync</code>. Install it with <code>dotnet add package Microsoft.Agents.AI.A2A --prerelease</code>. The hosting packages are still in preview.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="go">
+<h2 id="go" class="text-xl font-semibold text-[#111418]">Go: a2a-go</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">There is also an official Go SDK, module <code>github.com/a2aproject/a2a-go/v2</code>, which needs Go 1.26 or newer. It implements A2A v1.0 (exported as <code>a2a.Version</code>), and the latest tag is v2.9.0, published 17 November 2026. The client below is adapted from its <code>helloworld</code> example; servers use <code>a2asrv.NewHandler</code> with your <code>AgentExecutor</code>, wrapped in <code>a2asrv.NewJSONRPCHandler</code>, <code>a2asrv.NewRESTHandler</code> or the gRPC handler.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">go get github.com/a2aproject/a2a-go/v2</code></pre>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-go">import (
+	"context"
+	"log"
+
+	"github.com/a2aproject/a2a-go/v2/a2a"
+	"github.com/a2aproject/a2a-go/v2/a2aclient"
+	"github.com/a2aproject/a2a-go/v2/a2aclient/agentcard"
+)
+
+func main() {
+	ctx := context.Background()
+	card, err := agentcard.DefaultResolver.Resolve(ctx, "https://agent.example.com")
+	if err != nil {
+		log.Fatal(err)
+	}
+	client, err := a2aclient.NewFromCard(ctx, card) // JSON-RPC, then REST, by default
+	if err != nil {
+		log.Fatal(err)
+	}
+	msg := a2a.NewMessage(a2a.MessageRoleUser, a2a.NewTextPart("Hello"))
+	resp, err := client.SendMessage(ctx, &amp;a2a.SendMessageRequest{Message: msg})
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("%+v", resp)
+}</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="compare">
+<h2 id="compare" class="text-xl font-semibold text-[#111418]">Comparison</h2>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Language</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Package</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Install</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Spec version</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Latest release (checked 2026-12-23)</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Python</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>a2a-sdk</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>pip install a2a-sdk</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.0 (0.3 compat)</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.4.1, 8 Dec 2026</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">JavaScript / TypeScript</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>@a2a-js/sdk</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>npm install @a2a-js/sdk</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.0 (0.3 opt-in)</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.3.0, 29 Sep 2026</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Java</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>org.a2aproject.sdk:a2a-java-sdk-client</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Maven dependency</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.0 (0.3 modules)</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.6.0.Final, 17 Dec 2026</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">.NET</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>A2A</code>, <code>A2A.AspNetCore</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>dotnet add package A2A --prerelease</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.0 (<code>A2A.V0_3</code> package)</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.0.0-preview4, 2 Nov 2026</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Go</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>github.com/a2aproject/a2a-go/v2</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>go get github.com/a2aproject/a2a-go/v2</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">1.0</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">v2.9.0, 17 Nov 2026</td></tr>
+</tbody>
+</table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">All five use the same model: resolve the card, pick a binding from <code>supportedInterfaces</code>, send a message, and get back either a <code>Message</code> or a <code>Task</code>. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-tasks-messages-parts/">tasks, messages and parts</a> for what comes back and <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-errors/">A2A errors</a> for failures.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="next">
+<h2 id="next" class="text-xl font-semibold text-[#111418]">Next steps</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Once your server serves a card, paste it into the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a> to check it against A2A v1.0, then follow <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/test-a2a-agent/">how to test an A2A agent</a> to exercise it end to end. When it works, <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/publish-a2a-agent-card/">publish the Agent Card</a> and <a class="font-medium text-[#176345] underline underline-offset-2" href="/submit/">submit it</a> to the <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">directory</a> so other agents can find it.</p>
+</section>
+
+</article>
