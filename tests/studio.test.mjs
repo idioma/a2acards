@@ -101,6 +101,7 @@ test("studio AI-native service store renders 4 fixed-scope services, acceptance 
     /20-year/i,
     /reviewed\s+(end-to-end|line-by-line)/i,
     /\bsign-off\b/i,
+    /human-authored/i,
   ];
   for (const pattern of forbiddenHumanReviewPatterns) {
     assert.doesNotMatch(html, pattern, `studio HTML must not match ${pattern}`);
