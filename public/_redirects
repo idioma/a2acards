@@ -1,3 +1,6 @@
 /apps https://apps.a2acards.com/ 301
 /apps/ https://apps.a2acards.com/ 301
 /llm.txt /llms.txt 301
+/studio https://apps.a2acards.com/studio/ 301
+/studio/* https://apps.a2acards.com/studio/:splat 301
+/studio.md https://apps.a2acards.com/studio.md 301

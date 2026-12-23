@@ -11,6 +11,7 @@
     "report:ecosystem": "node scripts/generate-ecosystem-report.mjs",
     "build:registry": "node scripts/build-registry.mjs",
     "prerender": "node scripts/prerender-seo.mjs",
+    "export:studio": "node scripts/export-studio.mjs",
     "notify:indexnow": "node scripts/notify-indexnow.mjs",
     "dev": "npm run build:registry && vite",
     "build": "npm run build:registry && tsc --noEmit && vite build && npm run prerender",

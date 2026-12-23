@@ -5,6 +5,13 @@ import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 
+// The studio page is published on the A2A App Studio site (apps.a2acards.com), not on
+// a2acards.com. `npm run export:studio` writes the static bundle for that site; the brief
+// intake API stays on the a2acards.com Worker at /api/studio-inquiry.
+export const STUDIO_ORIGIN = "https://apps.a2acards.com";
+export const STUDIO_URL = `${STUDIO_ORIGIN}/studio/`;
+export const STUDIO_ASSETS_DIR = path.join(rootDir, "src", "content", "studio-assets");
+
 export function loadStudioData() {
   const appsPath = path.join(rootDir, "src", "content", "studio-apps.json");
   const servicesPath = path.join(rootDir, "src", "content", "studio-services.json");
@@ -191,8 +198,8 @@ export function renderStudioPage(data = loadStudioData()) {
     apps.find((a) => a.slug === "meldclip") || featured[1],
   ].filter(Boolean);
 
-  const canonicalUrl = "https://a2acards.com/studio/";
-  const ogImageUrl = "https://a2acards.com/studio/images/safemethod-shot-1.jpg";
+  const canonicalUrl = STUDIO_URL;
+  const ogImageUrl = `${STUDIO_URL}images/safemethod-shot-1.jpg`;
   const pageTitle = `${studio.name} — AI-Native Fixed-Price iOS, ASO & SEO Service Store`;
 
   const structuredData = [
@@ -527,7 +534,7 @@ export function renderStudioPage(data = loadStudioData()) {
     <meta name="twitter:description" content="${esc(studio.tagline)}" />
     <meta name="twitter:image" content="${esc(ogImageUrl)}" />
     <script type="application/ld+json">${safeJsonLd(structuredData)}</script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/assets/studio-mark.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="${esc(GOOGLE_FONTS_URL)}" />
@@ -790,10 +797,10 @@ export function renderStudioMarkdown(data = loadStudioData()) {
     "",
     `> ${studio.tagline}`,
     "",
-    `- URL: https://a2acards.com/studio/`,
+    `- URL: ${STUDIO_URL}`,
     `- Contact: ${studio.email}`,
     `- Execution Model: Produced by our AI pipeline and checked by automated tests against the agreed acceptance checklist before delivery. Per-deliverable human review is not included.`,
-    `- Payment Flow: Submit a structured brief at https://a2acards.com/studio/#order (no payment collected on site). We email within 24 hours to confirm exact scope, acceptance checklist, and payment method.`,
+    `- Payment Flow: Submit a structured brief at ${STUDIO_URL}#order (no payment collected on site). We email within 24 hours to confirm exact scope, acceptance checklist, and payment method.`,
     `- Guarantees Boundary: We guarantee machine-verifiable technical and asset acceptance checks only; we never promise guaranteed App Store rankings, downloads, or search traffic.`,
     "",
     "## Fixed-Scope Service Menu",

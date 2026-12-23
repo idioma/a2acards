@@ -12,7 +12,6 @@ import { SITE_FOOTER_LINKS, SITE_NAV } from "../src/lib/site-nav.js";
 import { GOOGLE_FONTS_URL } from "../src/lib/site-fonts.js";
 import { publisherSkills, safeDisplayText } from "../src/lib/publisher-data.js";
 import { renderHome } from "./render-home.mjs";
-import { renderStudioMarkdown, renderStudioPage } from "./render-studio.mjs";
 import { renderStatsContent } from "./stats-report.mjs";
 import {
   renderCardMarkdown,
@@ -1269,10 +1268,8 @@ function main() {
     sitemapUrls.push(`${SITE_ORIGIN}/validator/rules/${rule.id}/`);
   }
 
-  // Public AI-native fixed-price service store & portfolio page (+ GEO Markdown view)
-  writePage("studio", renderStudioPage());
-  fs.writeFileSync(path.join(distDir, "studio.md"), renderStudioMarkdown(), "utf8");
-  sitemapUrls.push(`${SITE_ORIGIN}/studio/`);
+  // The A2A App Studio service page lives at https://apps.a2acards.com/studio/
+  // (see scripts/export-studio.mjs); public/_redirects sends /studio/ there.
 
   writeSeoIndex({ distDir, manifestPath: path.join(generatedDir, "seo-index.json"), urls: sitemapUrls });
 

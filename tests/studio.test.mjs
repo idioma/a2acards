@@ -6,6 +6,7 @@ import { loadStudioData, renderStudioMarkdown, renderStudioPage } from "../scrip
 import { STUDIO_CONSENT_TEXT } from "../worker/studio-inquiry.js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
+const studioAssetsDir = path.join(rootDir, "src", "content", "studio-assets");
 
 test("studio AI-native service store renders 4 fixed-scope services, acceptance checklists, 4 forms, privacy, and 22 live apps", () => {
   const data = loadStudioData();
@@ -23,13 +24,15 @@ test("studio AI-native service store renders 4 fixed-scope services, acceptance 
   assert.doesNotMatch(html, /Local Draft|\(Draft\)/i, "published studio page must omit draft labels");
   assert.doesNotMatch(html, /<(del|s)\b|line-through/i, "must not include fake strikethrough original prices");
 
-  assert.match(html, /<link rel="canonical" href="https:\/\/a2acards\.com\/studio\/" \/>/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/apps\.a2acards\.com\/studio\/" \/>/);
   assert.match(html, /<link rel="alternate" type="text\/markdown" href="\/studio\.md" \/>/);
-  assert.match(html, /<meta property="og:url" content="https:\/\/a2acards\.com\/studio\/" \/>/);
-  const ogImageMatch = html.match(/<meta property="og:image" content="https:\/\/a2acards\.com(\/[^"]+)" \/>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/apps\.a2acards\.com\/studio\/" \/>/);
+  assert.doesNotMatch(html, /https:\/\/a2acards\.com\/studio/, "studio URLs must point at apps.a2acards.com");
+  assert.match(html, /data-api-endpoint="https:\/\/a2acards\.com\/api\/studio-inquiry"/);
+  const ogImageMatch = html.match(/<meta property="og:image" content="https:\/\/apps\.a2acards\.com\/studio(\/[^"]+)" \/>/);
   assert.ok(ogImageMatch, "missing og:image meta tag");
   assert.equal(
-    fs.existsSync(path.join(rootDir, "public", ogImageMatch[1].replace(/^\//, ""))),
+    fs.existsSync(path.join(rootDir, "src", "content", "studio-assets", ogImageMatch[1].replace(/^\//, ""))),
     true,
     `missing og:image asset ${ogImageMatch[1]}`,
   );
@@ -75,14 +78,14 @@ test("studio AI-native service store renders 4 fixed-scope services, acceptance 
   assert.match(html, /appstudio-web-leads-prod/);
   assert.match(html, /id="privacy"/);
   assert.match(html, /partners@a2acards\.com/);
-  assert.equal(fs.existsSync(path.join(rootDir, "public", "studio", "studio.js")), true);
+  assert.equal(fs.existsSync(path.join(studioAssetsDir, "studio.js")), true);
 
   for (const app of data.apps) {
     assert.equal(html.includes(app.appStoreUrl), true, `missing App Store URL for ${app.slug}`);
-    const iconDisk = path.join(rootDir, "public", app.icon.replace(/^\//, ""));
+    const iconDisk = path.join(studioAssetsDir, app.icon.replace(/^\/studio\//, ""));
     assert.equal(fs.existsSync(iconDisk), true, `missing icon asset ${iconDisk}`);
     for (const shot of app.screenshots || []) {
-      const shotDisk = path.join(rootDir, "public", shot.replace(/^\//, ""));
+      const shotDisk = path.join(studioAssetsDir, shot.replace(/^\/studio\//, ""));
       assert.equal(fs.existsSync(shotDisk), true, `missing screenshot asset ${shotDisk}`);
     }
   }
@@ -106,5 +109,26 @@ test("studio AI-native service store renders 4 fixed-scope services, acceptance 
   for (const pattern of forbiddenHumanReviewPatterns) {
     assert.doesNotMatch(html, pattern, `studio HTML must not match ${pattern}`);
     assert.doesNotMatch(md, pattern, `studio.md must not match ${pattern}`);
+  }
+});
+
+test("the studio export writes a self-contained bundle for apps.a2acards.com", async () => {
+  const os = await import("node:os");
+  const { exportStudio } = await import("../scripts/export-studio.mjs");
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "studio-export-"));
+  try {
+    exportStudio(outDir);
+    const html = fs.readFileSync(path.join(outDir, "studio", "index.html"), "utf8");
+    assert.match(html, /<link rel="stylesheet" href="\/studio\/studio\.css" \/>/);
+    assert.match(html, /<link rel="icon" type="image\/png" href="\/assets\/studio-mark\.png" \/>/);
+    for (const asset of ["studio/studio.css", "studio/studio.js", "studio.md"]) {
+      assert.equal(fs.existsSync(path.join(outDir, asset)), true, `missing ${asset}`);
+    }
+    for (const [, src] of html.matchAll(/(?:src|href)="(\/studio\/[^"#]+)"/g)) {
+      assert.equal(fs.existsSync(path.join(outDir, src.replace(/^\//, ""))), true, `missing exported asset ${src}`);
+    }
+    assert.match(fs.readFileSync(path.join(outDir, "studio.md"), "utf8"), /URL: https:\/\/apps\.a2acards\.com\/studio\//);
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
   }
 });
