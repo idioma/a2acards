@@ -6,7 +6,7 @@
     "a2aSiteUrl": "https://a2acards.com/",
     "apiEndpoint": "/api/studio-inquiry",
     "consentText": "I agree that A2A App Studio may store and use these submitted details solely to review scope and email me a fixed-price confirmation within 24 hours. No marketing list, no payment collected here.",
-    "tagline": "AI-native fixed-scope iOS, ASO, and SEO/GEO services executed by our automated production pipeline and reviewed line-by-line by a senior engineer behind 22 live App Store apps."
+    "tagline": "AI-native fixed-scope iOS, ASO, and SEO/GEO services from the studio behind 22 live App Store apps — produced by our AI pipeline and checked by automated tests against the agreed acceptance checklist before delivery (no per-deliverable human review)."
   },
   "metrics": [
     {
@@ -29,8 +29,8 @@
   "transparencyPillars": [
     {
       "kicker": "Execution Model",
-      "title": "AI Pipeline Execution + Senior Engineer Sign-Off",
-      "desc": "Every screenshot bundle, ASO matrix, landing page, and SwiftUI utility is accelerated by our repeatable AI production pipeline and reviewed end-to-end by a 20-year software engineer before delivery."
+      "title": "AI Pipeline + Automated Checks",
+      "desc": "Every screenshot bundle, ASO matrix, landing page, and SwiftUI utility is produced by our AI pipeline and checked by automated tests against the agreed acceptance checklist before delivery. Per-deliverable human review is not included."
     },
     {
       "kicker": "Objective QA",
@@ -113,7 +113,7 @@
           "check": "0 untranslated placeholder strings across every requested storefront folder"
         }
       ],
-      "executionNote": "Executed by our AI visual rendering pipeline + final typography, visual hierarchy, and App Store spec review by a senior iOS engineer. Clear visuals improve first-impression clarity, but we never promise guaranteed rankings, installs, or revenue growth.",
+      "executionNote": "Produced by our AI visual rendering pipeline and checked by automated tests against the agreed acceptance checklist (PNG pixel dimensions, file count and format, safe-margin bounding boxes, video duration and codec specs for video tiers, and untranslated placeholder checks) before delivery. Per-deliverable human review is not included. Clear visuals improve first-impression clarity, but we never promise guaranteed rankings, installs, or revenue growth.",
       "exclusions": "iPad 13\" adaptation (+US$35 add-on), custom 3D illustrations, or Apple Search Ads management.",
       "form": {
         "urlLabel": "Live App Store URL or Pre-Launch App Name *",
@@ -163,7 +163,7 @@
       "turnaround": "2–4 business days",
       "revisions": "1–2 revision rounds",
       "idealFor": "Live or pre-launch iOS apps losing impressions to wasted metadata slots, unclear first screenshots, or weak paywall positioning",
-      "summary": "A practical, character-verified App Store metadata, keyword, visual, and paywall diagnostic grounded in shipping and localizing 22 live iOS apps.",
+      "summary": "A practical, character-verified App Store metadata, keyword, visual, and paywall diagnostic grounded in shipping 22 live iOS apps (including multi-locale listings).",
       "tiers": [
         {
           "id": "starter",
@@ -222,7 +222,7 @@
           "check": "0 competitor trademark stuffing in keyword fields and 0 fabricated ranking/download promises"
         }
       ],
-      "executionNote": "Executed by our AI keyword & listing analysis pipeline + final audit by a senior iOS engineer maintaining 22 multi-locale App Store listings. ASO removes metadata waste and sharpens relevance, but rankings and downloads depend on Apple's algorithm and market factors — never guaranteed.",
+      "executionNote": "Produced by our AI keyword and listing analysis pipeline and checked by automated tests against the agreed acceptance checklist (Apple character quotas, cross-field keyword deduplication, required output files, and keyword and competitor count checks for Full+ tiers) before delivery. Per-deliverable human review is not included. ASO removes metadata waste and sharpens relevance, but rankings and downloads depend on Apple's algorithm and market factors — never guaranteed.",
       "exclusions": "App Store Connect account login management, paid Apple Search Ads media management, or fake reviews/ratings.",
       "form": {
         "urlLabel": "Live Apple App Store URL (or Pre-Launch App Name) *",
@@ -273,7 +273,7 @@
       "turnaround": "3–6 business days",
       "revisions": "2–3 revision rounds",
       "idealFor": "iOS apps, SaaS launches, and independent tools needing a fast custom-coded landing page discoverable by Google and AI search engines",
-      "summary": "Editorial, dependency-light HTML/CSS/JS product landing pages engineered with JSON-LD schema, sitemap, and llms.txt — deployed on free-tier edge hosting with 100% source ownership.",
+      "summary": "Editorial, dependency-light HTML/CSS/JS product landing pages built with JSON-LD schema, sitemap, and llms.txt — deployed on free-tier edge hosting with 100% source ownership.",
       "tiers": [
         {
           "id": "starter",
@@ -332,7 +332,7 @@
           "check": "Self-contained static ZIP/Git bundle with zero paid CMS dependencies or broken relative links"
         }
       ],
-      "executionNote": "Built by our AI web engineering pipeline + final design, code, and QA review by a senior engineer (operator of a2acards.com's 445+ page static SEO directory & 22 product sites). Technical SEO establishes crawlability and speed, but search rankings and traffic depend on authority and competition — never guaranteed.",
+      "executionNote": "Produced by our AI web pipeline and checked by automated tests against the agreed acceptance checklist (Lighthouse score thresholds, desktop and mobile overflow checks, HTTP 200 and image and console checks, and JSON-LD, sitemap, robots.txt, and llms.txt validation where included in the tier) before delivery, backed by the same static stack running a2acards.com's 445+ page SEO directory and 22 product sites. Per-deliverable human review is not included. Technical SEO establishes crawlability and speed, but search rankings and traffic depend on authority and competition — never guaranteed.",
       "exclusions": "Domain registration or paid hosting fees, paid stock photo licenses, or multi-language translation beyond English (available as add-on).",
       "form": {
         "urlLabel": "Product / App URL or Target Domain (optional)",
@@ -418,7 +418,7 @@
         }
       ],
       "deliverables": [
-        "Native SwiftUI + Swift Xcode project engineered offline-first with zero recurring backend server bills",
+        "Native SwiftUI + Swift Xcode project built offline-first with zero recurring backend server bills",
         "Focused domain logic: field checklists, photo/camera evidence, calculators, or branded PDF/CSV export (Standard+)",
         "StoreKit 2 paywall, restore purchases flow, PrivacyInfo.xcprivacy manifest, and TestFlight build",
         "Standard+: App icon, 5 App Store screenshots, privacy policy page, and App Store Connect submission package",
@@ -446,7 +446,7 @@
           "check": "1024×1024 non-alpha app icon, PrivacyInfo.xcprivacy manifest, and clean Git repository verified before handoff"
         }
       ],
-      "executionNote": "Built by our AI SwiftUI engineering pipeline + architecture, code, and device-level final review by a senior iOS engineer behind 22 live App Store apps. We engineer to Apple HIG and Review Guidelines, but final App Store approval is Apple's sole decision and we never promise guaranteed downloads or revenue.",
+      "executionNote": "Produced by our AI SwiftUI pipeline and checked by automated tests against the agreed acceptance checklist (clean xcodebuild archive, Swift unit tests, iPhone simulator cold-launch smoke check, offline validation, PDF/CSV export checks for Standard+ tiers, and submission-kit asset checks) before delivery. Per-deliverable human review is not included. We target Apple HIG and Review Guidelines, but final App Store approval is Apple's sole decision and we never promise guaranteed downloads or revenue.",
       "exclusions": "Apple Developer Program fee (US$99/yr), custom multi-tenant cloud backends, real-time social chat, or third-party paid API fees.",
       "form": {
         "urlLabel": "Reference App, Existing Repo, or Website URL (optional)",
@@ -501,8 +501,8 @@
     },
     {
       "step": "03",
-      "title": "AI Pipeline + Engineer Review",
-      "desc": "Our AI production pipeline generates the initial build, assets, or audit, followed by thorough line-by-line review and polish by a senior iOS & web engineer."
+      "title": "AI Pipeline Production",
+      "desc": "Our AI pipeline produces the build, assets, or audit and checks every output with automated tests against the agreed acceptance checklist before delivery. Per-deliverable human review is not included."
     },
     {
       "step": "04",
@@ -519,12 +519,12 @@
     ],
     "purpose": "Submitted details are used solely to review your requested project scope, run feasibility checks, and reply by email within 24 hours with a fixed quote and payment options. We never add you to marketing newsletters and never sell or share your inquiry with third-party brokers.",
     "storageAndDeletion": "Submissions are stored in A2A App Studio's private Cloudflare D1 inquiry database (appstudio-web-leads-prod) and forwarded via email notification to the studio owner for manual reply. To request export or deletion of any inquiry at any time, email partners@a2acards.com from the same address.",
-    "aiAndIpTerms": "All services are transparently executed using A2A App Studio's AI production pipeline with senior human engineer final review. Upon final payment, A2A App Studio transfers all transferable rights in human-authored code, layouts, and custom edits and waives any claim against your commercial use; pure AI-generated elements may carry jurisdiction-specific copyright limits (such as under US/Canadian copyright guidance). No service includes guaranteed App Store rankings, downloads, search positions, or revenue outcomes."
+    "aiAndIpTerms": "All deliverables are produced by A2A App Studio's AI pipeline and checked by automated tests against the agreed acceptance checklist before delivery; per-deliverable human review is not included. Upon final payment, A2A App Studio transfers all transferable rights in human-authored code, layouts, and custom edits and waives any claim against your commercial use; pure AI-generated elements may carry jurisdiction-specific copyright limits (such as under US/Canadian copyright guidance). No service includes guaranteed App Store rankings, downloads, search positions, or revenue outcomes."
   },
   "faqs": [
     {
-      "q": "Why do you disclose AI pipeline execution + engineer final review?",
-      "a": "Because transparency builds trust and explains how we deliver fixed-scope work in 2–7 days starting at US$35 without agency bloat. Our automated AI workflows handle repeatable rendering, keyword deduplication, and scaffolding; a 20-year software engineer reviews every deliverable against the acceptance checklist before it reaches you."
+      "q": "How are deliverables produced and checked? Is human review included?",
+      "a": "Every deliverable is produced by our AI pipeline and checked by automated tests against the agreed acceptance checklist before delivery. Per-deliverable human review is not included. We state this upfront so you know exactly how we deliver fixed-scope work in 2–7 days starting at US$35 and which automated checks verify each handoff."
     },
     {
       "q": "Why is there no instant checkout button on this page?",

@@ -69,7 +69,8 @@ test("studio AI-native service store renders 4 fixed-scope services, acceptance 
   assert.match(html, /From US\$145/);
   assert.match(html, /From US\$1,200/);
   assert.match(html, /Machine-Verifiable Acceptance Checklist/);
-  assert.match(html, /AI Pipeline \+ Engineer Final Review/);
+  assert.match(html, /AI Pipeline \+ Automated Checks/);
+  assert.match(html, /Per-deliverable human review is not included/i);
   assert.match(html, /24 hours/i);
   assert.match(html, /appstudio-web-leads-prod/);
   assert.match(html, /id="privacy"/);
@@ -89,6 +90,20 @@ test("studio AI-native service store renders 4 fixed-scope services, acceptance 
   const md = renderStudioMarkdown(data);
   assert.match(md, /^# A2A App Studio/);
   assert.match(md, /Machine-Verifiable Acceptance Checklist/);
+  assert.match(md, /Per-deliverable human review is not included/i);
   assert.match(md, /App Store Screenshots & Preview Video/);
   assert.match(md, /Native iOS Utility App/);
+
+  const forbiddenHumanReviewPatterns = [
+    /\bsenior\b/i,
+    /line-by-line/i,
+    /\bengineer\b/i,
+    /20-year/i,
+    /reviewed\s+(end-to-end|line-by-line)/i,
+    /\bsign-off\b/i,
+  ];
+  for (const pattern of forbiddenHumanReviewPatterns) {
+    assert.doesNotMatch(html, pattern, `studio HTML must not match ${pattern}`);
+    assert.doesNotMatch(md, pattern, `studio.md must not match ${pattern}`);
+  }
 });

@@ -352,7 +352,7 @@ export function renderStudioPage(data = loadStudioData()) {
           </div>
 
           <div class="st-honesty-box">
-            <strong>AI Pipeline + Engineer Final Review:</strong> ${esc(svc.executionNote)}
+            <strong>AI Pipeline + Automated Checks:</strong> ${esc(svc.executionNote)}
           </div>
 
           <p class="st-exclusions"><strong>Ideal for:</strong> ${esc(svc.idealFor)}. <strong>Outside base scope:</strong> ${esc(svc.exclusions)}</p>
@@ -669,7 +669,7 @@ export function renderStudioPage(data = loadStudioData()) {
             <div class="st-web-proof-stats">
               <div class="st-mini-stat"><strong>445+ Pages</strong><span>Prerendered HTML + JSON-LD + llms.txt on Cloudflare</span></div>
               <div class="st-mini-stat"><strong>22 Live Apps</strong><span>Real Apple App Store builds across utilities &amp; field trades</span></div>
-              <div class="st-mini-stat"><strong>11 Locales</strong><span>Multi-market App Store screenshot &amp; metadata execution</span></div>
+              <div class="st-mini-stat"><strong>Up to 13 Locales</strong><span>Multi-market App Store screenshot &amp; metadata execution</span></div>
               <div class="st-mini-stat"><strong>Zero Bloat</strong><span>Clean dependency-light HTML/CSS/Swift you own 100%</span></div>
             </div>
           </div>
@@ -707,7 +707,7 @@ export function renderStudioPage(data = loadStudioData()) {
           <div class="st-section-head">
             <div>
               <div class="st-section-kicker">Privacy, AI Disclosure &amp; Scope Terms</div>
-              <h2>How we handle your brief data and AI-assisted delivery</h2>
+              <h2>How we handle your brief data and AI pipeline delivery</h2>
               <p class="st-section-sub">Plain-language privacy and delivery disclosures before you submit a single field.</p>
             </div>
           </div>
@@ -722,7 +722,8 @@ export function renderStudioPage(data = loadStudioData()) {
               <h3>AI Production Pipeline, IP &amp; Honest Boundaries</h3>
               <p>${esc(privacy.aiAndIpTerms)}</p>
               <div class="st-boundary-chips">
-                <span>AI Pipeline + Senior Engineer Review</span>
+                <span>AI Pipeline + Automated Checks</span>
+                <span>No Per-Deliverable Human Review</span>
                 <span>No Ranking / Install Guarantees</span>
                 <span>Zero Fake Anchor Prices</span>
                 <span>No Upfront Checkout Here</span>
@@ -791,7 +792,7 @@ export function renderStudioMarkdown(data = loadStudioData()) {
     "",
     `- URL: https://a2acards.com/studio/`,
     `- Contact: ${studio.email}`,
-    `- Execution Model: AI production pipeline execution + senior software engineer final review`,
+    `- Execution Model: Produced by our AI pipeline and checked by automated tests against the agreed acceptance checklist before delivery. Per-deliverable human review is not included.`,
     `- Payment Flow: Submit a structured brief at https://a2acards.com/studio/#order (no payment collected on site). We email within 24 hours to confirm exact scope, acceptance checklist, and payment method.`,
     `- Guarantees Boundary: We guarantee machine-verifiable technical and asset acceptance checks only; we never promise guaranteed App Store rankings, downloads, or search traffic.`,
     "",
