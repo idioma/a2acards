@@ -1,0 +1,151 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A error codes and troubleshooting</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">A reference for the errors an A2A v1.0 agent returns: the JSON-RPC codes, A2A errors such as <code>TaskNotFoundError</code>, how they map to HTTP and gRPC status codes, and fixes for the problems behind most &#8220;my A2A agent is not working&#8221; reports.</p>
+  </header>
+
+
+<section class="space-y-3" aria-labelledby="error-shape">
+<h2 id="error-shape" class="text-xl font-semibold text-[#111418]">What an A2A error contains</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Every binding carries a machine-readable code, a human-readable message and optional details, each with an <code>@type</code> key. For A2A errors, look for a <code>google.rpc.ErrorInfo</code> detail with <code>domain</code> set to <code>a2a-protocol.org</code>. Its <code>reason</code> is the error name in upper snake case without the &#8220;Error&#8221; suffix, so <code>TaskNotFoundError</code> becomes <code>TASK_NOT_FOUND</code>. In JSON-RPC the details go in <code>error.data</code>:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "error": {
+    "code": -32001,
+    "message": "Task not found",
+    "data": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "TASK_NOT_FOUND",
+        "domain": "a2a-protocol.org",
+        "metadata": {
+          "taskId": "nonexistent-task-id"
+        }
+      }
+    ]
+  }
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">HTTP+JSON and gRPC must include that <code>ErrorInfo</code>. In JSON-RPC it is recommended, since the numeric code already identifies the error.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="json-rpc-codes">
+<h2 id="json-rpc-codes" class="text-xl font-semibold text-[#111418]">Standard JSON-RPC error codes</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A2A uses the five JSON-RPC 2.0 codes:</p>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Code</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Name</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Meaning</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">What to do</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32700</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>JSONParseError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The server received invalid JSON.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Log the exact body you send.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32600</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>InvalidRequestError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The JSON is not a valid JSON-RPC Request object.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Send <code>"jsonrpc": "2.0"</code>, a string <code>method</code> and an <code>id</code>.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32601</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>MethodNotFoundError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The method does not exist or is not available.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Use the v1.0 PascalCase names such as <code>SendMessage</code>. A v0.3 name like <code>message/send</code> is a common cause.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32602</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>InvalidParamsError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The method parameters are invalid.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Read <code>error.data</code>: a <code>google.rpc.BadRequest</code> detail lists the failing fields.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32603</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>InternalError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">An internal error occurred on the server.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Retry later; operators check logs.</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="space-y-3" aria-labelledby="a2a-codes">
+<h2 id="a2a-codes" class="text-xl font-semibold text-[#111418]">A2A-specific error codes</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A2A reserves <code>-32001</code> to <code>-32099</code> for its own errors. Version 1.0 defines nine:</p>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Code</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Error</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Meaning</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">What to do</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32001</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TaskNotFoundError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The task ID matches no existing or accessible task: invalid, expired or purged. Also used for a missing push notification config.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Check the saved ID and use the credentials that created the task. Servers should not distinguish &#8220;missing&#8221; from &#8220;not yours&#8221;.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32002</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TaskNotCancelableError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The task is not cancelable, for example already in a terminal state.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Call <code>GetTask</code> to read the final state.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32003</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>PushNotificationNotSupportedError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Push notifications were used but <code>capabilities.pushNotifications</code> is false or missing.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Poll with <code>GetTask</code> or stream instead.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32004</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>UnsupportedOperationError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Not supported: streaming without <code>capabilities.streaming</code>, <code>GetExtendedAgentCard</code> without <code>capabilities.extendedAgentCard</code>, or a message or subscription to a task in a terminal state.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Check <code>capabilities</code> first. For a finished task, start a new one in the same <code>contextId</code>.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32005</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ContentTypeNotSupportedError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">A media type in the parts is not supported by the agent or skill.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Send a type from <code>defaultInputModes</code> or the skill&#8217;s <code>inputModes</code>.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32006</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>InvalidAgentResponseError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">An agent&#8217;s response does not conform to the specification.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Log the raw response and report it to the operator.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32007</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ExtendedAgentCardNotConfiguredError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The agent declares an extended card but has none configured.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Operators: configure the extended card or set <code>capabilities.extendedAgentCard</code> to false.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32008</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ExtensionSupportRequiredError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The card marks an extension <code>required: true</code> and the client did not declare support.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">If your client implements the extension, declare it in the <code>A2A-Extensions</code> header.</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>-32009</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>VersionNotSupportedError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">The requested <code>A2A-Version</code> is not supported.</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Send a version the interface declares, such as <code>A2A-Version: 1.0</code>.</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="space-y-3" aria-labelledby="http-grpc">
+<h2 id="http-grpc" class="text-xl font-semibold text-[#111418]">HTTP and gRPC status codes</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">HTTP+JSON sends the HTTP status plus a <code>google.rpc.Status</code> JSON body. gRPC sends a status code with the <code>ErrorInfo</code> in <code>status.details</code>. Section 5.4 of the specification maps them:</p>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">A2A error</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">gRPC status</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">HTTP status</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TaskNotFoundError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>NOT_FOUND</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">404 Not Found</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>TaskNotCancelableError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>FAILED_PRECONDITION</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400 Bad Request</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>PushNotificationNotSupportedError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>FAILED_PRECONDITION</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400 Bad Request</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>UnsupportedOperationError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>FAILED_PRECONDITION</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400 Bad Request</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ContentTypeNotSupportedError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>INVALID_ARGUMENT</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400 Bad Request</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>InvalidAgentResponseError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>INTERNAL</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">500 Internal Server Error</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ExtendedAgentCardNotConfiguredError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>FAILED_PRECONDITION</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400 Bad Request</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>ExtensionSupportRequiredError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>FAILED_PRECONDITION</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400 Bad Request</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>VersionNotSupportedError</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]"><code>FAILED_PRECONDITION</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">400 Bad Request</td></tr>
+</tbody>
+</table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">This follows specification v1.0.1. v1.0.0 listed <code>409 Conflict</code> for <code>TaskNotCancelableError</code>, <code>415 Unsupported Media Type</code> for <code>ContentTypeNotSupportedError</code>, <code>502 Bad Gateway</code> for <code>InvalidAgentResponseError</code>, and gRPC <code>UNIMPLEMENTED</code> for <code>PushNotificationNotSupportedError</code>, <code>UnsupportedOperationError</code> and <code>VersionNotSupportedError</code>. Servers may follow either, and most errors share a status, so branch on <code>ErrorInfo.reason</code>. An HTTP+JSON error body:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "error": {
+    "code": 404,
+    "status": "NOT_FOUND",
+    "message": "The specified task ID does not exist or is not accessible",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "TASK_NOT_FOUND",
+        "domain": "a2a-protocol.org"
+      }
+    ]
+  }
+}</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Other failures use the usual codes. The specification&#8217;s examples: bad credentials, <code>401</code> or <code>UNAUTHENTICATED</code>; missing permissions, <code>403</code> or <code>PERMISSION_DENIED</code>; server failures, <code>500</code>/<code>503</code> or <code>INTERNAL</code>/<code>UNAVAILABLE</code>. JSON-RPC has no fixed code for authentication errors.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="card-not-found">
+<h2 id="card-not-found" class="text-xl font-semibold text-[#111418]">Agent Card not found</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Clients look for the card at <code>https://{domain}/.well-known/agent-card.json</code>. It must return HTTP 200 with JSON, not a redirect to a sign-in page:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">curl --fail --silent --show-error --include --max-time 10 -- \
+  'https://agent.example.com/.well-known/agent-card.json'</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Then check the body in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a>. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/publish-a2a-agent-card/">publishing an Agent Card</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="wrong-interface">
+<h2 id="wrong-interface" class="text-xl font-semibold text-[#111418]">Wrong URL or protocolBinding</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Clients use the first <code>supportedInterfaces</code> entry they support and send requests to its <code>url</code>. A 404 or 405 there usually means the URL serves a different binding or route.</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>protocolBinding</code> must be exactly <code>JSONRPC</code>, <code>GRPC</code> or <code>HTTP+JSON</code> for a core binding (rules <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/interface-binding-required/">interface-binding-required</a> and <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/interface-binding-noncore/">interface-binding-noncore</a>).</li>
+<li>JSON-RPC requests are POSTed to the <code>url</code> itself. HTTP+JSON adds paths such as <code>/message:send</code> to it. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-protocol-bindings/">protocol bindings</a>.</li>
+<li>Use HTTPS URLs (<a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/interface-url-not-https/">interface-url-not-https</a>) and a <code>protocolVersion</code> on each entry.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="v03-v1">
+<h2 id="v03-v1" class="text-xl font-semibold text-[#111418]">v0.3 and v1.0 mismatches</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Often one side still speaks v0.3 (see the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-v0-3-to-v1/">migration guide</a>):</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>JSON-RPC methods: <code>message/send</code> became <code>SendMessage</code>, <code>tasks/get</code> became <code>GetTask</code> and <code>tasks/cancel</code> became <code>CancelTask</code>.</li>
+<li>Enum values: <code>"user"</code> became <code>ROLE_USER</code> and <code>"input-required"</code> became <code>TASK_STATE_INPUT_REQUIRED</code>. Parts no longer have a <code>kind</code> field.</li>
+<li>Card fields: the top-level <code>url</code> and <code>preferredTransport</code> moved into <code>supportedInterfaces</code> (rules <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/legacy-top-level-url/">legacy-top-level-url</a> and <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/legacy-preferred-transport/">legacy-preferred-transport</a>).</li>
+<li>Agents must treat a missing <code>A2A-Version</code> as 0.3, so a v1.0 client should send <code>A2A-Version: 1.0</code> on every request.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="auth">
+<h2 id="auth" class="text-xl font-semibold text-[#111418]">Authentication mismatches</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A 401 or <code>UNAUTHENTICATED</code> means missing or rejected credentials. Read <code>securitySchemes</code> and <code>securityRequirements</code> in the card and send the credential where the scheme says (named header, query parameter, cookie, or <code>Authorization</code> for bearer tokens), never in the message body. Servers should include challenge information in the error. A 403 or <code>PERMISSION_DENIED</code> means a missing permission or scope. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">A2A security</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="cors">
+<h2 id="cors" class="text-xl font-semibold text-[#111418]">CORS for browser clients</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">CORS is standard browser behavior; the A2A specification does not cover it. A page on another origin can read the card or call the agent only if the server sends <code>Access-Control-Allow-Origin</code>. A JSON POST with <code>Authorization</code> or <code>A2A-Version</code> headers triggers a preflight <code>OPTIONS</code> request, which the endpoint must answer, listing those headers in <code>Access-Control-Allow-Headers</code>. A failed preflight looks like a network error, so if curl works and the browser fails, check CORS. Keep secrets off public pages.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="paused-tasks">
+<h2 id="paused-tasks" class="text-xl font-semibold text-[#111418]">Tasks waiting for input or authorization</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A paused task can look like a hang. By default <code>SendMessage</code> returns when the task reaches a terminal state or an interrupted one:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>TASK_STATE_INPUT_REQUIRED</code>: read the status message, then send a new message with the same <code>taskId</code>.</li>
+<li><code>TASK_STATE_AUTH_REQUIRED</code>: the status message explains what is needed. The credential normally reaches the agent out of band, and the agent may continue without another message.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">Terminal tasks accept no more messages and return <code>UnsupportedOperationError</code>. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-tasks-messages-parts/">tasks, messages and parts</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Sources: sections 3.3, 5.4, 9.5, 10.6 and 11.6 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/#54-error-code-mappings">A2A specification</a>.</p>
+</section>
+
+</article>

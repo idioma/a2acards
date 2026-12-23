@@ -1,0 +1,199 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">Build an A2A server in Python with the a2a-sdk</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">The official A2A Python SDK, <code>a2a-sdk</code>, turns your agent code into an Agent2Agent (A2A) server. This guide builds a small echo agent from scratch: an <code>AgentExecutor</code> with your logic, a v1.0 Agent Card that describes it, and a Starlette app that serves both over JSON-RPC. Then you check and validate the card, call the agent from a Python client, and publish it.</p>
+  </header>
+<section class="space-y-3" aria-labelledby="install">
+<h2 id="install" class="text-xl font-semibold text-[#111418]">Install the SDK</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The code here was checked against <code>a2a-sdk</code> 1.4.1, the current release when this guide was written, which implements A2A v1.0 and needs Python 3.10 or newer. The core package holds the types, the client and the request handler. The HTTP server pieces need the <code>http-server</code> extra, which adds Starlette and <code>sse-starlette</code>. Uvicorn is not part of any extra, so install it as well.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">pip install "a2a-sdk[http-server]" uvicorn</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Other extras from the SDK README: <code>fastapi</code>, <code>grpc</code>, <code>telemetry</code>, <code>encryption</code>, the database drivers <code>postgresql</code>, <code>mysql</code>, <code>sqlite</code> and <code>sql</code>, and <code>all</code>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="executor">
+<h2 id="executor" class="text-xl font-semibold text-[#111418]">Write the AgentExecutor</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">An <code>AgentExecutor</code> is where your agent's logic lives. The SDK calls <code>execute()</code> for each incoming message and hands it a <code>RequestContext</code> (the message, and the current task if there is one) and an <code>EventQueue</code>. You answer by putting events on the queue. A simple agent can enqueue a single <code>Message</code>. This one creates a <code>Task</code>, so clients get a task ID, status updates and an artifact. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-tasks-messages-parts/">tasks, messages and parts</a> for how these fit together.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python">from a2a.helpers import get_message_text, new_task_from_user_message, new_text_part
+from a2a.server.agent_execution import AgentExecutor, RequestContext
+from a2a.server.events import EventQueue
+from a2a.server.tasks import TaskUpdater
+
+
+class EchoAgentExecutor(AgentExecutor):
+    """Replies to every message with the text it received."""
+
+    async def execute(self, context: RequestContext, event_queue: EventQueue) -&gt; None:
+        task = context.current_task
+        if task is None:
+            task = new_task_from_user_message(context.message)
+            await event_queue.enqueue_event(task)
+
+        updater = TaskUpdater(event_queue, task.id, task.context_id)
+        await updater.start_work()
+
+        text = get_message_text(context.message)
+        reply = f"You said: {text}" if text else "Send me some text."
+        await updater.add_artifact(
+            parts=[new_text_part(reply, media_type="text/plain")],
+            name="reply",
+        )
+        await updater.complete()
+
+    async def cancel(self, context: RequestContext, event_queue: EventQueue) -&gt; None:
+        raise NotImplementedError("cancel is not supported")</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]"><code>TaskUpdater</code> wraps the queue: <code>start_work()</code> sets <code>TASK_STATE_WORKING</code>, <code>add_artifact()</code> sends the result, and <code>complete()</code> moves the task to <code>TASK_STATE_COMPLETED</code>. It also has <code>failed()</code>, <code>requires_input()</code> and <code>requires_auth()</code>. If <code>execute()</code> raises, the SDK moves the task to <code>TASK_STATE_ERROR</code>. Replace the echo line with a call to your model or tools.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="agent-card">
+<h2 id="agent-card" class="text-xl font-semibold text-[#111418]">Describe the agent with an AgentCard</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The Agent Card is how clients discover your agent. In the v1.0 SDK it is a Protocol Buffers message from <code>a2a.types</code>, so Python uses snake_case (<code>supported_interfaces</code>), and the SDK serves it as camelCase JSON (<code>supportedInterfaces</code>). Each <code>AgentInterface</code> names a URL, a protocol binding and a protocol version. The field reference is in <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card/">A2A Agent Card: every field explained</a>.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Read the public URL from an environment variable, so the card points at <code>http://127.0.0.1:9999</code> while you develop and at your HTTPS address in production. Put this in <code>server.py</code>, next to the executor file:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python">import os
+
+import uvicorn
+from starlette.applications import Starlette
+
+from a2a.server.request_handlers import DefaultRequestHandler
+from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
+from a2a.server.tasks import InMemoryTaskStore
+from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
+
+from agent_executor import EchoAgentExecutor
+
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://127.0.0.1:9999")
+
+agent_card = AgentCard(
+    name="Echo Agent",
+    description="Repeats the text you send it.",
+    version="1.0.0",
+    supported_interfaces=[
+        AgentInterface(
+            url=PUBLIC_URL,
+            protocol_binding="JSONRPC",
+            protocol_version="1.0",
+        )
+    ],
+    capabilities=AgentCapabilities(streaming=True),
+    default_input_modes=["text/plain"],
+    default_output_modes=["text/plain"],
+    skills=[
+        AgentSkill(
+            id="echo",
+            name="Echo",
+            description="Returns the text it receives.",
+            tags=["echo", "example"],
+            examples=["Hello"],
+        )
+    ],
+)
+
+request_handler = DefaultRequestHandler(
+    agent_executor=EchoAgentExecutor(),
+    task_store=InMemoryTaskStore(),
+    agent_card=agent_card,
+)
+
+routes = []
+routes.extend(create_agent_card_routes(agent_card))
+routes.extend(create_jsonrpc_routes(request_handler, "/"))
+app = Starlette(routes=routes)
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=9999)</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Keep <code>protocol_version="1.0"</code> on every interface. If an interface has no protocol version, or a 0.3 one, the SDK also adds v0.3 fields such as a top-level <code>url</code> and <code>preferredTransport</code> to the served JSON for older clients. Only claim <code>streaming</code> if you serve it; the default request handler supports streaming and task subscription, so it is safe here.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="server">
+<h2 id="server" class="text-xl font-semibold text-[#111418]">Wire up the server</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Three pieces in the code above turn the executor into an HTTP server:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><code>DefaultRequestHandler</code> runs the executor and implements the A2A operations: sending and streaming messages, getting, listing, cancelling and subscribing to tasks. It needs the executor, a task store and the card.</li>
+<li><code>InMemoryTaskStore</code> keeps tasks in process memory, which is fine for development. Tasks are lost on restart.</li>
+<li><code>create_agent_card_routes()</code> serves the card at <code>/.well-known/agent-card.json</code>, and <code>create_jsonrpc_routes(request_handler, "/")</code> serves JSON-RPC at the root path. Both return Starlette routes.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">To serve the HTTP+JSON (REST) binding too, add <code>create_rest_routes(request_handler)</code> and list a second interface with <code>protocol_binding="HTTP+JSON"</code>. With FastAPI, install the <code>fastapi</code> extra and pass the same routes to <code>add_a2a_routes_to_fastapi()</code> from <code>a2a.server.routes</code>. The <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-protocol-bindings/">protocol bindings guide</a> compares the options.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="run">
+<h2 id="run" class="text-xl font-semibold text-[#111418]">Run it and check the card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Start the server with <code>python server.py</code>, or with the uvicorn CLI if you want options such as <code>--reload</code>:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">uvicorn server:app --host 127.0.0.1 --port 9999</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">In another terminal, fetch the card:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">curl -s http://127.0.0.1:9999/.well-known/agent-card.json</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">You should get your card as JSON. The SDK leaves out empty fields and adds an <code>ETag</code> header; pass <code>cache_control</code> to <code>create_agent_card_routes()</code> if you want a <code>Cache-Control</code> header too. With <code>PUBLIC_URL=https://echo.example.com</code>, the served card looks like this:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-json">{
+  "name": "Echo Agent",
+  "description": "Repeats the text you send it.",
+  "supportedInterfaces": [
+    {
+      "url": "https://echo.example.com",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "version": "1.0.0",
+  "capabilities": { "streaming": true },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "echo",
+      "name": "Echo",
+      "description": "Returns the text it receives.",
+      "tags": ["echo", "example"],
+      "examples": ["Hello"]
+    }
+  ]
+}</code></pre>
+</section>
+
+<section class="space-y-3" aria-labelledby="validate">
+<h2 id="validate" class="text-xl font-semibold text-[#111418]">Validate the card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Paste the JSON into the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">Agent Card validator</a>. It checks the v1.0 required fields, each entry in <code>supportedInterfaces</code> and each skill, and flags leftover v0.3 fields such as a top-level <code>url</code>. It warns about plain <code>http</code> URLs, except for <code>localhost</code> and <code>127.0.0.1</code>, so your development card passes too. Once the agent is deployed, enter its public card URL in the validator instead. <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card-examples/">Agent Card examples</a> has more complete cards, including OAuth 2.0 and signed cards.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="call">
+<h2 id="call" class="text-xl font-semibold text-[#111418]">Call the agent from Python</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">With the server running, this client resolves the card from the base URL, picks the JSON-RPC interface, and sends one message. The printed output includes <code>You said: Hello</code>.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-python">import asyncio
+import uuid
+
+from a2a.client import create_client
+from a2a.helpers import get_stream_response_text
+from a2a.types import Message, Part, Role, SendMessageRequest
+
+
+async def main():
+    client = await create_client("http://127.0.0.1:9999")
+    request = SendMessageRequest(
+        message=Message(
+            role=Role.ROLE_USER,
+            message_id=str(uuid.uuid4()),
+            parts=[Part(text="Hello")],
+        )
+    )
+    async for event in client.send_message(request):
+        text = get_stream_response_text(event)
+        if text:
+            print(text)
+    await client.close()
+
+asyncio.run(main())</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]"><a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-card-resolver/">Fetch an Agent Card with A2ACardResolver</a> explains resolving cards, choosing bindings with <code>ClientConfig</code>, and verifying signed cards.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="production">
+<h2 id="production" class="text-xl font-semibold text-[#111418]">Before you deploy</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Serve the agent over HTTPS and set <code>PUBLIC_URL</code> to that address, so the card never advertises a local URL.</li>
+<li>Swap <code>InMemoryTaskStore</code> for a persistent store if tasks must survive restarts. The SDK has <code>DatabaseTaskStore</code> in <code>a2a.server.tasks</code>, which needs one of the SQL extras.</li>
+<li>If the agent needs credentials, declare <code>security_schemes</code> and <code>security_requirements</code> in the card and enforce them in front of the routes. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">A2A security</a>.</li>
+<li>Consider <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">signing the card</a> so clients can check that it came from you.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="publish">
+<h2 id="publish" class="text-xl font-semibold text-[#111418]">Publish and submit</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Once the card is live at <code>https://your-domain/.well-known/agent-card.json</code> and passes the validator, <a class="font-medium text-[#176345] underline underline-offset-2" href="/submit/">submit it</a> to the <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">a2acards.com directory</a> so other developers and agents can find it. <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/publish-a2a-agent-card/">How to publish and submit an A2A Agent Card</a> covers hosting the discovery URL and requesting a listing.</p>
+</section>
+</article>

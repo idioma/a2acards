@@ -1,0 +1,70 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">How to test an A2A agent</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">Test an A2A v1.0 agent in four steps: check that its Agent Card is reachable and valid, open it in the official A2A Inspector, send a first message by hand with curl, then work through the failures that come up most often.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="card">
+<h2 id="card" class="text-xl font-semibold text-[#111418]">1. Check the Agent Card</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Clients find an agent through its card, usually at <code>https://{server_domain}/.well-known/agent-card.json</code>. Start by fetching it the way a client would. <code>--fail</code> makes curl exit with an error on a 4xx or 5xx response, and <code>jq</code> prints the interfaces the card advertises.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">curl --silent --show-error --fail --max-time 10 \
+  -- 'https://agent.example.com/.well-known/agent-card.json' \
+  | jq '.supportedInterfaces'</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">Then check the content against the v1.0 schema. Open the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">Agent Card validator</a> and enter the card URL, or just the domain, in which case it requests <code>/.well-known/agent-card.json</code>. If the fetch fails because the host blocks browser requests, paste the JSON instead. Each error and warning links to a page under <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/">/validator/rules/</a> that explains the cause and shows a fix. A valid card has <code>name</code>, <code>description</code>, <code>version</code>, <code>supportedInterfaces</code>, <code>capabilities</code>, the default media modes and at least one skill; the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card/">field reference</a> covers each one.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="inspector">
+<h2 id="inspector" class="text-xl font-semibold text-[#111418]">2. Open it in the A2A Inspector</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">The <a class="font-medium text-[#176345] underline underline-offset-2" href="https://github.com/a2aproject/a2a-inspector">A2A Inspector</a> is a web-based tool from the A2A Project for inspecting, debugging and validating agents. According to its README, it is a single Go binary with the web UI embedded. It fetches a card, detects whether it is v1.0 or v0.3, lists its interfaces and checks the card against the specification. It talks to agents over JSON-RPC, HTTP+JSON and gRPC, sends or streams messages, works with tasks and push notifications, and shows every HTTP exchange or gRPC call in a Traffic tab, with each response validated and any request editable and sent again.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Download a binary from the project's releases, or run the Docker image. Arguments after the image name go to the inspector:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash"># Serve on 127.0.0.1:8080
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/a2aproject/a2a-inspector
+
+# With the binary on your PATH: open an agent's card
+a2a-inspector -a https://agent.example.com
+
+# Send credentials and other headers to the agent
+a2a-inspector -a https://agent.example.com --auth &quot;Bearer $TOKEN&quot;</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">The inspector prints a URL with a per-run token; open it in your browser. Inside the Docker container, <code>localhost</code> is the container itself, so reach an agent on your machine at <code>host.docker.internal</code> (on Linux, add <code>--add-host host.docker.internal:host-gateway</code>). For an agent behind an internal CA or a self-signed certificate, pass the CA's PEM file with <code>--ca-file</code>. Run <code>a2a-inspector --help</code> for every flag.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="curl">
+<h2 id="curl" class="text-xl font-semibold text-[#111418]">3. Send a first message with curl</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Sending a request by hand shows exactly what the agent returns, with no SDK in between. Use the exact <code>url</code> from the <code>supportedInterfaces</code> entry you are testing. For a <code>JSONRPC</code> interface, POST a JSON-RPC 2.0 request whose method is <code>SendMessage</code> to that URL:</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">curl --silent --show-error --max-time 30 \
+  --header 'Content-Type: application/json' \
+  --header 'A2A-Version: 1.0' \
+  --data '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;SendMessage&quot;,&quot;params&quot;:{&quot;message&quot;:{&quot;messageId&quot;:&quot;9c1a0d3e-5b7f-4d2a-9e61-2f0c8b4a7d15&quot;,&quot;role&quot;:&quot;ROLE_USER&quot;,&quot;parts&quot;:[{&quot;text&quot;:&quot;Hello&quot;}]}}}' \
+  -- 'https://agent.example.com/a2a/v1'</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">A working agent answers with a <code>result</code> that holds either a <code>task</code> or a <code>message</code>. For an <code>HTTP+JSON</code> interface, send the same <code>SendMessageRequest</code> body to <code>/message:send</code> under the interface URL. The specification recommends <code>Content-Type: application/a2a+json</code>, and the response is the <code>SendMessageResponse</code> itself, without a JSON-RPC envelope.</p>
+<pre class="overflow-x-auto rounded-lg bg-[#122a21] p-4 text-xs leading-relaxed text-[#e2f2e7]"><code class="language-bash">curl --silent --show-error --max-time 30 \
+  --header 'Content-Type: application/a2a+json' \
+  --header 'A2A-Version: 1.0' \
+  --data '{&quot;message&quot;:{&quot;messageId&quot;:&quot;9c1a0d3e-5b7f-4d2a-9e61-2f0c8b4a7d15&quot;,&quot;role&quot;:&quot;ROLE_USER&quot;,&quot;parts&quot;:[{&quot;text&quot;:&quot;Hello&quot;}]}}' \
+  -- 'https://agent.example.com/a2a/rest/message:send'</code></pre>
+<p class="text-sm leading-relaxed text-[#4F5866]">To try these against a live agent first, point them at <code>https://a2acards.com/a2a/v1</code>, as described in <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/call-the-a2acards-agent/">Call the a2acards.com A2A agent</a>. The other methods and endpoints are listed in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-protocol-bindings/">protocol bindings guide</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="failures">
+<h2 id="failures" class="text-xl font-semibold text-[#111418]">4. Common failures and how to spot them</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><strong>CORS.</strong> curl works but a browser-based tool, such as the validator's Fetch Card button, cannot load the card. Browsers only let a page from another origin read the response when the server allows it, usually with an <code>Access-Control-Allow-Origin</code> header. Allow cross-origin GET requests for the card if you want browser tools to read it; otherwise paste the JSON into the validator.</li>
+<li><strong>Wrong URL in <code>supportedInterfaces</code>.</strong> The card loads, but messages fail. Look for a <code>localhost</code> or internal host left over from development, a URL for a different binding, or a path that returns 404 or 405 for POST. Each interface must declare its binding and URL accurately, and clients use the URL of the interface they pick. The validator flags URLs that are not absolute (<a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/interface-url-invalid/">interface-url-invalid</a>) and plain <code>http://</code> endpoints (<a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/interface-url-not-https/">interface-url-not-https</a>), but only a real request proves the route works.</li>
+<li><strong>Authentication.</strong> An HTTP <code>401</code> or <code>403</code>, gRPC <code>UNAUTHENTICATED</code>, or a JSON-RPC error about credentials means the server wants what the card's <code>securitySchemes</code> and <code>securityRequirements</code> declare. Add the credential, for example an <code>Authorization</code> header in curl or <code>--auth</code> in the inspector. See the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">security guide</a>.</li>
+<li><strong>v0.3 and v1.0 mixed up.</strong> v0.3 used JSON-RPC methods like <code>message/send</code>, lowercase roles such as <code>&quot;user&quot;</code>, and parts with a <code>kind</code> field. v1.0 uses <code>SendMessage</code>, <code>ROLE_USER</code> and parts without <code>kind</code>. A card with a top-level <code>url</code> or <code>preferredTransport</code> is a v0.3 card (<a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/legacy-top-level-url/">legacy-top-level-url</a>, <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/rules/legacy-preferred-transport/">legacy-preferred-transport</a>). Always send <code>A2A-Version: 1.0</code>: the specification tells agents to treat an empty version as 0.3, and an agent that does not support the version you request returns <code>VersionNotSupportedError</code> (JSON-RPC <code>-32009</code>, HTTP 400). The <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-v0-3-to-v1/">migration guide</a> covers the rest.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="checklist">
+<h2 id="checklist" class="text-xl font-semibold text-[#111418]">Checklist</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>The card answers <code>200</code> with a JSON object at <code>/.well-known/agent-card.json</code>.</li>
+<li>The <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a> shows no errors, and you have read its warnings.</li>
+<li>Every <code>supportedInterfaces</code> URL is absolute, uses HTTPS in production and accepts requests for its declared binding.</li>
+<li>A <code>SendMessage</code> request with <code>A2A-Version: 1.0</code> returns a <code>task</code> or a <code>message</code> on each binding you list.</li>
+<li>If the card declares security, requests without credentials are rejected and requests with the declared credentials succeed.</li>
+<li>The A2A Inspector loads the card, chats with the agent, and shows no validation errors in its Traffic tab.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">When everything passes, <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/publish-a2a-agent-card/">publish the card</a> and <a class="font-medium text-[#176345] underline underline-offset-2" href="/submit/">submit it</a> to the <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">directory</a>. The normative rules are in the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/specification/">A2A specification</a>.</p>
+</section>
+</article>
