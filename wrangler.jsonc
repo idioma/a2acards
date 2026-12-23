@@ -3,7 +3,13 @@
   "name": "a2acards",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-24",
-  "workers_dev": true,
+  // Serve only on a2acards.com: no duplicate copy on *.workers.dev or preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Workers Logs, so failures on /a2a and /api/studio-inquiry can be looked up.
+  "observability": {
+    "enabled": true
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
