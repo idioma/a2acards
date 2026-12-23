@@ -37,6 +37,26 @@
       "dateModified": "2026-12-14"
     },
     {
+      "slug": "test-a2a-agent",
+      "section": "basics",
+      "title": "How to test an A2A agent: validator, A2A Inspector and curl",
+      "navTitle": "Test an A2A agent",
+      "description": "Test and debug an A2A v1.0 agent: validate its Agent Card, run the A2A Inspector, send SendMessage with curl, and fix CORS, URL, auth and version errors.",
+      "keywords": ["test A2A agent", "A2A Inspector", "debug A2A agent", "A2A agent card validator"],
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23"
+    },
+    {
+      "slug": "a2a-agent-registry",
+      "section": "basics",
+      "title": "A2A agent registries: how agents find each other",
+      "navTitle": "A2A agent registries",
+      "description": "How A2A agent discovery works: the well-known URI, Google Cloud and AWS agent registries that store Agent Cards, public directories, and how to get listed.",
+      "keywords": ["A2A agent registry", "A2A agent discovery", "agent registry"],
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23"
+    },
+    {
       "slug": "a2a-agent-card",
       "section": "agent-cards",
       "title": "A2A Agent Card: every field explained",
@@ -117,6 +137,16 @@
       "dateModified": "2026-12-14"
     },
     {
+      "slug": "a2a-errors",
+      "section": "protocol",
+      "title": "A2A error codes and troubleshooting: JSON-RPC, HTTP and gRPC",
+      "navTitle": "Error codes and troubleshooting",
+      "description": "A2A v1.0 error codes such as TaskNotFoundError (-32001), their HTTP and gRPC status codes, and fixes for common A2A agent integration problems.",
+      "keywords": ["A2A error codes", "TaskNotFoundError", "A2A JSON-RPC error", "A2A troubleshooting"],
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23"
+    },
+    {
       "slug": "a2a-card-resolver",
       "section": "sdks",
       "title": "A2ACardResolver: fetch an A2A Agent Card in Python",
@@ -135,6 +165,16 @@
       "keywords": ["A2A agent", "A2A registry", "Agent Card search", "A2A JSON-RPC"],
       "datePublished": "2026-12-14",
       "dateModified": "2026-12-14"
+    },
+    {
+      "slug": "a2a-python-server",
+      "section": "sdks",
+      "title": "Build an A2A server in Python with the a2a-sdk",
+      "navTitle": "Build an A2A server in Python",
+      "description": "Build an A2A v1.0 server with the official Python SDK: an AgentExecutor, an Agent Card, Starlette routes, uvicorn, then validate and call it.",
+      "keywords": ["A2A Python SDK", "A2A server Python", "a2a-sdk example", "AgentExecutor"],
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23"
     }
   ]
 }

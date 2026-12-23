@@ -1,0 +1,75 @@
+<article class="mx-auto max-w-3xl space-y-8">
+  <header class="space-y-3 border-b border-[#E2E6EC] pb-6">
+    <h1 class="text-3xl font-semibold leading-tight text-[#111418] sm:text-4xl">A2A agent registries: how agents find each other</h1>
+    <p class="text-base leading-relaxed text-[#4F5866]">Before one agent can call another over Agent2Agent (A2A), it needs the other agent&#39;s Agent Card. This guide covers the three discovery mechanisms the A2A specification names, the enterprise registries from Google Cloud and AWS that store Agent Cards, open public directories such as a2acards.com, and how to choose one and get listed.</p>
+  </header>
+
+<section class="space-y-3" aria-labelledby="discovery-in-the-spec">
+<h2 id="discovery-in-the-spec" class="text-xl font-semibold text-[#111418]">Discovery in the A2A specification</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Every A2A server must make an Agent Card available. Section 8.2 of the <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/v1.0.0/specification/#82-discovery-mechanisms">A2A v1.0 specification</a> lists three ways a client can find one:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li><strong>Well-known URI</strong>: fetch <code>https://{server_domain}/.well-known/agent-card.json</code>.</li>
+<li><strong>Registries and catalogs</strong>: query curated catalogs of agents.</li>
+<li><strong>Direct configuration</strong>: give the client a pre-configured Agent Card URL or the card content itself.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">The project&#39;s <a class="font-medium text-[#176345] underline underline-offset-2" href="https://a2a-protocol.org/latest/topics/agent-discovery/">agent discovery guide</a> adds detail. The well-known URI suits public agents and agents meant for broad discovery within a domain. A curated registry is a central repository where servers publish their cards and clients search by criteria such as skills, tags, provider or capabilities, with room for governance and access control. Direct configuration works for known, static relationships, but clients must be reconfigured when a card changes. The guide also notes that the current specification does not prescribe a standard API for curated registries, so each registry has its own query interface.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">A registry does not replace the well-known URI. Most registries point at or copy the same card the agent hosts. To publish yours, see <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/publish-a2a-agent-card/">How to publish and submit an A2A Agent Card</a>.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="google-cloud">
+<h2 id="google-cloud" class="text-xl font-semibold text-[#111418]">Google Cloud Agent Registry</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">Agent Registry is a Google Cloud service to register, discover and govern agentic components such as agents, MCP servers and tools, endpoints and skills. According to its <a class="font-medium text-[#176345] underline underline-offset-2" href="https://docs.cloud.google.com/agent-registry/a2a-protocol">A2A documentation</a>, it indexes A2A Agent Cards, their transport interfaces and inline skills so that orchestrator agents can find and call agents. It validates each card, stores the full JSON in a <code>card</code> field with type <code>A2A_AGENT_CARD</code>, and extracts fields such as name, description, version, protocols and skills for search. It supports A2A 1.0 (recommended) and 0.3.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Supported Google Cloud runtimes register agents automatically; other agents are registered manually from the console, the Google Cloud CLI, Terraform or the API. Clients <a class="font-medium text-[#176345] underline underline-offset-2" href="https://docs.cloud.google.com/agent-registry/search-agents-and-tools">search</a> from the console, with <code>gcloud agent-registry agents search</code>, or by sending a POST to the REST <code>agents:search</code> method, using keyword queries and field filters such as <code>skills.tags:incident</code>. Searching requires an IAM role on the project, such as Agent Registry API Viewer. The documentation recommends that clients look up an agent&#39;s endpoint and transport in the registry at runtime instead of hardcoding URLs.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="aws">
+<h2 id="aws" class="text-xl font-semibold text-[#111418]">AWS Agent Registry</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">AWS Agent Registry is a managed catalog for publishing and discovering MCP servers, agents, skills and custom resources within an organization. In its <a class="font-medium text-[#176345] underline underline-offset-2" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-concepts.html">concepts</a>, an agent record contains an Agent Card that follows the A2A specification and is validated against the A2A schema. In the API, the card goes in an <a class="font-medium text-[#176345] underline underline-offset-2" href="https://docs.aws.amazon.com/agent-registry/latest/APIReference/API_A2aAgentCardDescriptor.html"><code>A2aAgentCardDescriptor</code></a>, which holds the serialized card, a schema version, and the source it was retrieved from. A record can also be kept in sync with a remote A2A endpoint.</p>
+<p class="text-sm leading-relaxed text-[#4F5866]">Publishers inside the organization create records and submit them for approval. A curator approves or rejects them, unless the registry is set to auto-approve. Consumers, human or agent, see only approved records: they search with <code>SearchDiscoverableRegistryRecords</code>, browse with <code>ListDiscoverableRegistryRecords</code>, fetch one or many records, or connect an MCP-compatible client to the registry&#39;s MCP endpoint. Each registry authorizes consumers with AWS IAM credentials or JWTs from a corporate identity provider. The documentation notes that the registry stores metadata as publishers provide it and does not verify the endpoints records reference. An approved record can also be promoted so that it is discoverable across organizational boundaries through AWS-authenticated public search.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="public-directories">
+<h2 id="public-directories" class="text-xl font-semibold text-[#111418]">Open public directories: a2acards.com</h2>
+<p class="text-sm leading-relaxed text-[#4F5866]">A public directory lists Agent Cards that anyone can read without an account. a2acards.com is one example, and its code is <a class="font-medium text-[#176345] underline underline-offset-2" href="https://github.com/stliu/a2acards">open source</a>. It offers:</p>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>A browsable <a class="font-medium text-[#176345] underline underline-offset-2" href="/directory/">directory</a> and the whole catalog as JSON: <a class="font-medium text-[#176345] underline underline-offset-2" href="/registry/summary.json">/registry/summary.json</a> for metadata and crawl telemetry, and <code>/registry/index.json</code> with every Agent Card embedded.</li>
+<li>A daily crawl of each listed discovery URL. Each entry has a <code>trust</code> object with the listing source, the last discovery check, the A2A v1.0 schema result, the declared endpoint hosts and the ownership verification status. Endpoint ownership is currently unverified.</li>
+<li>An <code>uptime</code> object for crawled listings: on how many of the last 30 days the crawl fetched the card. It measures the discovery URL, not the agent&#39;s endpoints.</li>
+<li>Its own A2A agent at <code>https://a2acards.com/a2a/v1</code>, which searches cards by skill, category, binding, v1.0 validity and reachability, with no API key. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/call-the-a2acards-agent/">Call the a2acards agent</a>.</li>
+<li>Submission through GitHub: open an issue from the <a class="font-medium text-[#176345] underline underline-offset-2" href="/submit/">submission page</a> or a pull request that adds a seed file. Listings appear after review, a crawl and a deployment.</li>
+</ul>
+</section>
+
+<section class="space-y-3" aria-labelledby="comparison">
+<h2 id="comparison" class="text-xl font-semibold text-[#111418]">Comparison</h2>
+<div class="overflow-x-auto rounded-lg border border-[#E2E6EC]"><table class="w-full border-collapse text-left text-sm">
+<thead><tr><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]"></th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">Google Cloud Agent Registry</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">AWS Agent Registry</th><th class="border-b border-[#E2E6EC] bg-[#F7F8FA] px-3 py-2 font-semibold text-[#111418]">a2acards.com</th></tr></thead>
+<tbody>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Kind</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Private, per Google Cloud project or organization</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Private, per AWS account; approved records can be promoted to AWS-authenticated public search</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Public directory</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Who can list</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Supported runtimes automatically; others registered manually</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Publishers in the organization, after curator approval or auto-approval</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Anyone with a public HTTPS card, after review</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">How to query</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Console, <code>gcloud</code>, REST <code>agents:search</code></td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Search, list and get APIs, or an MCP endpoint</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Static JSON, the website, or an A2A agent</td></tr>
+<tr><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Auth to query</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">Google Cloud IAM</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">AWS IAM or JWT from your identity provider</td><td class="border-b border-[#EEF0F4] px-3 py-2 align-top text-[#4F5866]">None</td></tr>
+</tbody>
+</table></div>
+<p class="text-sm leading-relaxed text-[#4F5866]">For a wider view, the paper <a class="font-medium text-[#176345] underline underline-offset-2" href="https://arxiv.org/abs/2508.03095">Evolution of AI Agent Registry Solutions</a> compares five approaches, including A2A Agent Cards, the MCP Registry and enterprise directories, across security, authentication, scalability and maintainability.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="choose">
+<h2 id="choose" class="text-xl font-semibold text-[#111418]">How to choose</h2>
+<ul class="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Use an <strong>enterprise registry</strong> for internal agents, when you need access control, approval workflows and integration with your cloud&#39;s identity and policy tools.</li>
+<li>Use a <strong>public directory</strong> when you want agents and developers outside your organization to find your agent, or when you are looking for third-party agents.</li>
+<li>Use <strong>direct configuration</strong> for a few fixed partners whose card URLs rarely change.</li>
+</ul>
+<p class="text-sm leading-relaxed text-[#4F5866]">These are not exclusive. An agent can be registered internally and also host a public card. Whichever registry you use, check the card before you call the agent: who controls the endpoint, whether the card is <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/sign-a2a-agent-card/">signed</a>, and what <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-security/">authentication</a> it requires.</p>
+</section>
+
+<section class="space-y-3" aria-labelledby="get-listed">
+<h2 id="get-listed" class="text-xl font-semibold text-[#111418]">Get listed</h2>
+<ol class="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#4F5866]">
+<li>Write an A2A v1.0 card. See <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card/">Agent Card fields explained</a> and the <a class="font-medium text-[#176345] underline underline-offset-2" href="/guides/a2a-agent-card-examples/">examples</a>.</li>
+<li>Host it at <code>/.well-known/agent-card.json</code> and check it in the <a class="font-medium text-[#176345] underline underline-offset-2" href="/validator/">validator</a>.</li>
+<li>For an enterprise registry, follow your cloud&#39;s registration steps. For a2acards.com, use the <a class="font-medium text-[#176345] underline underline-offset-2" href="/submit/">submission page</a>, then watch the <a class="font-medium text-[#176345] underline underline-offset-2" href="/stats/">crawl stats</a> and your listing after the next crawl.</li>
+</ol>
+</section>
+</article>
