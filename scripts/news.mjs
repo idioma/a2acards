@@ -466,9 +466,9 @@ export function articleJsonLd(origin, article) {
       inLanguage: "en",
       wordCount: article.wordCount,
       ...(article.tags.length ? { keywords: article.tags.join(", ") } : {}),
-      image: `${origin}/og-card.svg`,
+      image: `${origin}/og-card.png`,
       author: { "@type": "Organization", name: "a2acards.com", url: `${origin}/` },
-      publisher: { "@type": "Organization", name: "a2acards.com", url: `${origin}/`, logo: { "@type": "ImageObject", url: `${origin}/favicon.svg` } },
+      publisher: { "@type": "Organization", "@id": `${origin}/#organization`, name: "A2A Cards", url: `${origin}/`, logo: { "@type": "ImageObject", url: `${origin}/logo.png` } },
       citation: article.sources.map((source) => ({
         "@type": "CreativeWork",
         name: source.title,
