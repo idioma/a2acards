@@ -79,7 +79,8 @@ test("production assets migrate the app studio and keep the registry discoverabl
 
   const news = await request("/news/");
   assert.equal(news.status, 200);
-  assert.match(await news.text(), /<link rel="alternate" type="application\/rss\+xml" href="\/news\/feed\.xml"/);
+  const newsHtml = await news.text();
+  assert.match(newsHtml, /<link rel="alternate" type="application\/rss\+xml" href="\/news\/feed\.xml"/);
   const feed = await request("/news/feed.xml");
   assert.equal(feed.status, 200);
   assert.match(feed.headers.get("content-type") ?? "", /^application\/rss\+xml\b/);
@@ -87,7 +88,18 @@ test("production assets migrate the app studio and keep the registry discoverabl
   const newsIndex = await request("/news/index.json");
   assert.match(newsIndex.headers.get("content-type") ?? "", /^application\/json\b/);
   assert.equal((await newsIndex.json()).schemaVersion, 1);
-  assert.match(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
+  // The news listing stays noindex and out of the sitemap until the first article is published.
+  if (/<meta name="robots" content="noindex/.test(newsHtml)) {
+    assert.doesNotMatch(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
+  } else {
+    assert.match(xml, /<loc>https:\/\/a2acards\.com\/news\/<\/loc>/);
+  }
+
+  for (const image of ["/og-card.png", "/logo.png"]) {
+    const response = await request(image);
+    assert.equal(response.status, 200, image);
+    assert.match(response.headers.get("content-type") ?? "", /^image\/png\b/, image);
+  }
 
   const reportsIndex = await request("/reports/");
   assert.equal(reportsIndex.status, 200);

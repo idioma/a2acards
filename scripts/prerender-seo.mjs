@@ -139,7 +139,17 @@ function markdownAlternate(href) {
   return `<link rel="alternate" type="text/markdown" href="${esc(href)}" title="Markdown version" />`;
 }
 
-function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, headHtml = "", bodyHtml }) {
+// Social previews (X, LinkedIn, Facebook, Slack, Discord) don't render SVG, so share a PNG.
+// public/og-card.png is a raster copy of public/og-card.svg at 1200x630.
+const OG_IMAGE_URL = `${SITE_ORIGIN}/og-card.png`;
+const LOGO_URL = `${SITE_ORIGIN}/logo.png`;
+const OG_IMAGE_TAGS = `<meta property="og:image" content="${OG_IMAGE_URL}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="a2acards.com, the open A2A Agent Card registry and validator" />`;
+
+function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, headHtml = "", bodyHtml, ogType = "website" }) {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -149,15 +159,17 @@ function renderStaticShell({ title, description, canonicalUrl, cssHref, jsonLd, 
     <meta name="description" content="${esc(description)}" />
     ${canonicalUrl ? `<link rel="canonical" href="${esc(canonicalUrl)}" />` : ""}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/logo.png" />
     <meta property="og:site_name" content="a2acards.com" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="${esc(ogType)}" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(description)}" />
     ${canonicalUrl ? `<meta property="og:url" content="${esc(canonicalUrl)}" />` : ""}
-    <meta property="og:image" content="${SITE_ORIGIN}/og-card.svg" />
+    ${OG_IMAGE_TAGS}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(title)}" />
     <meta name="twitter:description" content="${esc(description)}" />
+    <meta name="twitter:image" content="${OG_IMAGE_URL}" />
     ${FONT_LINKS}
     ${cssHref ? `<link rel="stylesheet" href="${esc(cssHref)}" />` : ""}
     ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
@@ -198,8 +210,8 @@ function guideJsonLd(guide, canonicalUrl) {
         isPartOf: { "@type": "CollectionPage", "@id": `${SITE_ORIGIN}/guides/`, name: "Learn A2A" },
         about: { "@type": "Thing", name: "Agent2Agent (A2A) protocol", sameAs: "https://a2a-protocol.org/" },
         author: { "@type": "Organization", name: "a2acards.com", url: `${SITE_ORIGIN}/` },
-        publisher: { "@type": "Organization", name: "a2acards.com", url: `${SITE_ORIGIN}/`, logo: { "@type": "ImageObject", url: `${SITE_ORIGIN}/favicon.svg` } },
-        image: `${SITE_ORIGIN}/og-card.svg`,
+        publisher: { "@type": "Organization", "@id": `${SITE_ORIGIN}/#organization`, name: "A2A Cards", url: `${SITE_ORIGIN}/`, logo: { "@type": "ImageObject", url: LOGO_URL } },
+        image: OG_IMAGE_URL,
       },
       {
         "@type": "BreadcrumbList",
@@ -1044,12 +1056,27 @@ function main() {
       cssHref,
       jsonLd: {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "@id": `${SITE_ORIGIN}/#website`,
-        name: "A2A Cards",
-        alternateName: "a2acards.com",
-        url: `${SITE_ORIGIN}/`,
-        description: homeDescription,
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": `${SITE_ORIGIN}/#website`,
+            name: "A2A Cards",
+            alternateName: "a2acards.com",
+            url: `${SITE_ORIGIN}/`,
+            description: homeDescription,
+            inLanguage: "en",
+            publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+          },
+          {
+            "@type": "Organization",
+            "@id": `${SITE_ORIGIN}/#organization`,
+            name: "A2A Cards",
+            alternateName: "a2acards.com",
+            url: `${SITE_ORIGIN}/`,
+            logo: { "@type": "ImageObject", url: LOGO_URL, width: 512, height: 512 },
+            sameAs: ["https://github.com/stliu/a2acards"],
+          },
+        ],
       },
       headHtml: `${bingVerification}
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide" />
@@ -1071,6 +1098,7 @@ function main() {
     const canonicalUrl = `${SITE_ORIGIN}/guides/${guide.slug}/`;
     const content = fs.readFileSync(path.join(guidesDir, `${guide.slug}.html`), "utf8");
     writePage(`guides/${guide.slug}`, renderStaticShell({
+      ogType: "article",
       title: `${guide.title} | a2acards.com`,
       description: guide.description,
       canonicalUrl,
@@ -1109,13 +1137,15 @@ function main() {
         url: `${SITE_ORIGIN}/news/${article.slug}/`,
       })),
     },
-    headHtml: newsFeedLink,
+    // An empty listing is a thin page, so keep it out of search results until the first article.
+    headHtml: articles.length ? newsFeedLink : `${newsFeedLink}\n    <meta name="robots" content="noindex, follow" />`,
     bodyHtml: renderPageLayout(fullIndex.total, "news", `<main class="w-full flex-1 px-4 py-8 sm:px-6">${renderNewsIndexContent(articles)}</main>`),
   }));
-  sitemapUrls.push(`${SITE_ORIGIN}/news/`);
+  if (articles.length) sitemapUrls.push(`${SITE_ORIGIN}/news/`);
   for (const [index, article] of articles.entries()) {
     const canonicalUrl = `${SITE_ORIGIN}/news/${article.slug}/`;
     writePage(`news/${article.slug}`, renderStaticShell({
+      ogType: "article",
       title: `${article.title} | a2acards.com`,
       description: article.summary,
       canonicalUrl,
@@ -1162,6 +1192,7 @@ function main() {
   for (const [index, report] of reports.entries()) {
     const canonicalUrl = `${SITE_ORIGIN}${reportPath(report)}`;
     writePage(`reports/${report.id}`, renderStaticShell({
+      ogType: "article",
       title: `${reportTitle(report)} | a2acards.com`,
       description: reportSummary(report),
       canonicalUrl,
