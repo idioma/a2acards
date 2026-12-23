@@ -175,6 +175,16 @@
       "keywords": ["A2A Python SDK", "A2A server Python", "a2a-sdk example", "AgentExecutor"],
       "datePublished": "2026-12-23",
       "dateModified": "2026-12-23"
+    },
+    {
+      "slug": "a2a-sdks",
+      "section": "sdks",
+      "title": "A2A SDKs: quick start in Python, JavaScript, Java and .NET",
+      "navTitle": "A2A SDKs overview",
+      "description": "Install the official A2A SDKs for Python, JavaScript, Java, .NET and Go, with versions, a minimal client and server outline, and a comparison table.",
+      "keywords": ["A2A SDK", "A2A JavaScript SDK", "A2A Java SDK", "A2A .NET SDK"],
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23"
     }
   ]
 }
