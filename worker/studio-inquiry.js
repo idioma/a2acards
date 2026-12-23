@@ -1,4 +1,5 @@
-// Structured service brief intake for https://a2acards.com/studio/.
+// Structured service brief intake for the A2A App Studio page at
+// https://apps.a2acards.com/studio/ (moved from https://a2acards.com/studio/).
 // Persists briefs to the shared Cloudflare D1 leads database
 // (`appstudio-web-leads-prod`) and notifies the studio owner via Cloudflare
 // Email Service (`send_email` binding) when configured, degrading gracefully
@@ -167,6 +168,10 @@ function makeReferenceCode(now) {
   return `STD-${datePart}-${rand}`;
 }
 
+// The page now lives on apps.a2acards.com; a2acards.com stays allowed for open tabs
+// and cached copies of the old page during the move.
+const ALLOWED_ORIGINS = new Set(["https://apps.a2acards.com", "https://a2acards.com"]);
+
 function allowedOriginForRequest(request) {
   const origin = request.headers.get("Origin");
   if (!origin) return null;
@@ -178,7 +183,7 @@ function allowedOriginForRequest(request) {
   } catch {
     return null;
   }
-  if (parsedOrigin.origin === "https://a2acards.com") return parsedOrigin.origin;
+  if (ALLOWED_ORIGINS.has(parsedOrigin.origin)) return parsedOrigin.origin;
   // Allow same-origin localhost/127.0.0.1 requests during local Wrangler tests.
   if (
     parsedOrigin.origin === parsedUrl.origin &&
@@ -315,7 +320,7 @@ function buildOwnerEmail(record) {
   const detailLines = Object.entries(record.details).map(([k, v]) => `- ${k}: ${v}`);
   const subject = `[A2A Studio Brief ${record.reference_code}] ${record.service_name} (${record.package_tier})`;
   const text = [
-    `New fixed-scope brief submitted on https://a2acards.com/studio/`,
+    `New fixed-scope brief submitted on https://apps.a2acards.com/studio/`,
     "",
     `Reference: ${record.reference_code}`,
     `Service: ${record.service_name}`,
@@ -505,7 +510,7 @@ export async function handleStudioInquiry(request, env) {
   }
 
   if (!origin) {
-    return errorResponse(403, null, "origin_not_allowed", "Submissions are only accepted from a2acards.com.");
+    return errorResponse(403, null, "origin_not_allowed", "Submissions are only accepted from the A2A App Studio site.");
   }
 
   if (!env?.LEADS_DB) {

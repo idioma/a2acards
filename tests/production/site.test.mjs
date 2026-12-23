@@ -141,21 +141,19 @@ test("production assets migrate the app studio and keep the registry discoverabl
     assert.equal((await request(route)).status, 200, route);
   }
 
-  const studioPage = await request("/studio/");
-  assert.equal(studioPage.status, 200, "/studio/");
-  const studioHtml = await studioPage.text();
-  assert.match(studioHtml, /<link rel="stylesheet" href="\/studio\/studio\.css"/);
-  assert.match(studioHtml, /<script src="\/studio\/studio\.js" defer><\/script>/);
-  assert.match(studioHtml, /<link rel="canonical" href="https:\/\/a2acards\.com\/studio\/"/);
-  assert.doesNotMatch(studioHtml, /noindex/i);
-  assert.equal((await request("/studio/studio.css")).status, 200, "/studio/studio.css");
-  assert.equal((await request("/studio/studio.js")).status, 200, "/studio/studio.js");
-  const studioMd = await request("/studio.md");
-  assert.equal(studioMd.status, 200, "/studio.md");
-  assert.match(studioMd.headers.get("content-type") ?? "", /^text\/markdown\b/);
-  assert.equal((await request("/studio/images/safemethod-icon.jpg")).status, 200, "/studio/images/safemethod-icon.jpg");
-  assert.equal((await request("/studio/images/safemethod-shot-1.jpg")).status, 200, "/studio/images/safemethod-shot-1.jpg");
-  assert.match(xml, /<loc>https:\/\/a2acards\.com\/studio\/<\/loc>/);
+  // The studio page moved to apps.a2acards.com; old URLs redirect there.
+  for (const [route, target] of [
+    ["/studio", "https://apps.a2acards.com/studio/"],
+    ["/studio/", "https://apps.a2acards.com/studio/"],
+    ["/studio/studio.css", "https://apps.a2acards.com/studio/studio.css"],
+    ["/studio/images/safemethod-icon.jpg", "https://apps.a2acards.com/studio/images/safemethod-icon.jpg"],
+    ["/studio.md", "https://apps.a2acards.com/studio.md"],
+  ]) {
+    const response = await request(route);
+    assert.equal(response.status, 301, route);
+    assert.equal(response.headers.get("location"), target, route);
+  }
+  assert.doesNotMatch(xml, /<loc>https:\/\/a2acards\.com\/studio\/<\/loc>/);
 
   // Studio brief intake endpoint validates origin and persists to local ephemeral D1.
   const badOriginRes = await request("/api/studio-inquiry", {
@@ -175,7 +173,7 @@ test("production assets migrate the app studio and keep the registry discoverabl
 
   const goodInquiry = await request("/api/studio-inquiry", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Origin: "https://a2acards.com" },
+    headers: { "Content-Type": "application/json", Origin: "https://apps.a2acards.com" },
     body: JSON.stringify({
       service_id: "aso-audit",
       package_tier: "starter",

@@ -231,3 +231,27 @@ test("handleStudioInquiry enforces origin, honeypot, validation, and IP rate lim
   );
   assert.equal(limited.status, 429);
 });
+
+test("handleStudioInquiry accepts the apps.a2acards.com studio page, including its CORS preflight", async () => {
+  const env = { LEADS_DB: createMockD1() };
+  const origin = "https://apps.a2acards.com";
+
+  const preflight = await handleStudioInquiry(
+    new Request("https://a2acards.com/api/studio-inquiry", {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    }),
+    env,
+  );
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), origin);
+
+  const res = await handleStudioInquiry(makeRequest(validPayload(), { origin }), env);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal((await res.json()).ok, true);
+});

@@ -4,7 +4,7 @@
     "email": "partners@a2acards.com",
     "portfolioHubUrl": "https://apps.a2acards.com/",
     "a2aSiteUrl": "https://a2acards.com/",
-    "apiEndpoint": "/api/studio-inquiry",
+    "apiEndpoint": "https://a2acards.com/api/studio-inquiry",
     "consentText": "I agree that A2A App Studio may store and use these submitted details solely to review scope and email me a fixed-price confirmation within 24 hours. No marketing list, no payment collected here.",
     "tagline": "AI-native fixed-scope iOS, ASO, and SEO/GEO services from the studio behind 22 live App Store apps — produced by our AI pipeline and checked by automated tests against the agreed acceptance checklist before delivery (no per-deliverable human review)."
   },
